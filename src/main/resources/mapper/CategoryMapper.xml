@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.library.mapper.CategoryMapper">
+
+    <select id="selectAll" resultType="com.library.entity.Category">
+        SELECT id, name, description, create_time, update_time
+        FROM category
+        ORDER BY id
+    </select>
+
+    <select id="selectById" resultType="com.library.entity.Category">
+        SELECT id, name, description, create_time, update_time
+        FROM category
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.library.entity.Category"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO category (name, description)
+        VALUES (#{name}, #{description})
+    </insert>
+
+    <update id="updateById" parameterType="com.library.entity.Category">
+        UPDATE category
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM category WHERE id = #{id}
+    </delete>
+
+</mapper>
