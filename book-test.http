@@ -1,0 +1,73 @@
+### 1. 新增图书（成功用例）
+POST http://localhost:8080/api/book
+Content-Type: application/json
+
+{
+  "isbn": "9787999999999",
+  "title": "测试图书",
+  "author": "张三",
+  "publisher": "测试出版社",
+  "publishDate": "2024-01-01",
+  "categoryId": 1,
+  "price": 59.9,
+  "totalStock": 5,
+  "availableStock": 5,
+  "description": "这是一本测试用的图书",
+  "status": 1
+}
+
+### 2. 重复 ISBN 测试（应该返回错误）
+POST http://localhost:8080/api/book
+Content-Type: application/json
+
+{
+  "isbn": "9787999999999",
+  "title": "重复 ISBN 测试",
+  "categoryId": 1,
+  "totalStock": 3
+}
+
+### 3. 缺字段测试（应该返回错误：书名不能为空）
+POST http://localhost:8080/api/book
+Content-Type: application/json
+
+{
+  "isbn": "9787888888888",
+  "categoryId": 1
+}
+
+### 4. 更新图书（执行前先看请求 1 的返回 ID，把 URL 里的 8 改成实际 ID）
+PUT http://localhost:8080/api/book/8
+Content-Type: application/json
+
+{
+  "title": "测试图书（已修改）",
+  "price": 99.9
+}
+
+### 5. 减少库存（借出场景）
+POST http://localhost:8080/api/book/8/decrease-stock
+
+### 6. 增加库存（归还场景）
+POST http://localhost:8080/api/book/8/increase-stock
+
+### 7. 查询图书（验证更新是否生效）
+GET http://localhost:8080/api/book/8
+
+### 8. 删除图书
+DELETE http://localhost:8080/api/book/8
+
+### 9. 删除后再查询（应该返回"图书不存在"）
+GET http://localhost:8080/api/book/8
+
+### 10. 新增分类（成功用例）
+POST http://localhost:8080/api/category
+Content-Type: application/json
+
+{
+  "name": "测试分类",
+  "description": "用于测试的分类"
+}
+
+### 11. 删除分类（执行前先看请求 10 的返回 ID，把 URL 里的 5 改成实际 ID）
+DELETE http://localhost:8080/api/category/5
