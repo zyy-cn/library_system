@@ -1,0 +1,27 @@
+### 1. 借书（成功用例）
+POST http://localhost:8080/api/borrow
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "bookId": 1,
+  "borrowDays": 30,
+  "remark": "第一次借书测试"
+}
+
+### 2. 重复借阅（应报错）
+POST http://localhost:8080/api/borrow
+Content-Type: application/json
+
+{
+  "userId": 2,
+  "bookId": 1,
+  "borrowDays": 30,
+  "remark": "重复借阅测试"
+}
+
+### 8. 还书（把1替换成请求1返回的ID）
+PUT http://localhost:8080/api/borrow/1/return
+
+### 9. 重复还书（应报错）
+PUT http://localhost:8080/api/borrow/1/return
