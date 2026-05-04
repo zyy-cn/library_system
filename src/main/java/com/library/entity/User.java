@@ -1,6 +1,7 @@
 package com.library.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Data;
 import java.io.Serializable;
 import java.time.LocalDateTime;
@@ -21,7 +22,8 @@ public class User implements Serializable {
     private String username;
 
     /** 密码（BCrypt 加密存储，序列化为 JSON 时不返回给前端） */
-    @JsonIgnore
+    /** 密码(加密存储) */
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     /** 真实姓名 */
