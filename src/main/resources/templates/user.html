@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>读者管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">📚 图书管理系统</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/book.html">图书管理</a>
+                <a class="nav-link" href="/user.html">读者管理</a>
+                <a class="nav-link" href="/borrow.html">借阅管理</a>
+                <a class="nav-link" href="#" id="logoutBtn">退出登录</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row mb-3">
+            <div class="col">
+                <h3>👥 读者管理</h3>
+            </div>
+            <div class="col text-end">
+                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#userModal" onclick="clearForm()">
+                    <i class="fas fa-plus"></i> 新增读者
+                </button>
+            </div>
+        </div>
+
+        <!-- 搜索栏 -->
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <input type="text" class="form-control" id="searchKeyword" placeholder="搜索用户名/姓名">
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary" onclick="searchUsers()">搜索</button>
+            </div>
+        </div>
+
+        <!-- 读者列表 -->
+        <table class="table table-bordered table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>ID</th>
+                    <th>用户名</th>
+                    <th>真实姓名</th>
+                    <th>角色</th>
+                    <th>手机号</th>
+                    <th>邮箱</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody"></tbody>
+        </table>
+
+        <!-- 分页 -->
+        <nav>
+            <ul class="pagination" id="pagination"></ul>
+        </nav>
+    </div>
+
+    <!-- 读者编辑模态框 -->
+    <div class="modal fade" id="userModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle">新增读者</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="userId">
+                    <div class="mb-2">
+                        <label>用户名</label>
+                        <input type="text" class="form-control" id="username" required>
+                    </div>
+                    <div class="mb-2">
+                        <label>密码</label>
+                        <input type="password" class="form-control" id="password">
+                        <small class="text-muted">编辑时留空表示不修改密码</small>
+                    </div>
+                    <div class="mb-2">
+                        <label>真实姓名</label>
+                        <input type="text" class="form-control" id="realName">
+                    </div>
+                    <div class="mb-2">
+                        <label>手机号</label>
+                        <input type="text" class="form-control" id="phone">
+                    </div>
+                    <div class="mb-2">
+                        <label>邮箱</label>
+                        <input type="email" class="form-control" id="email">
+                    </div>
+                    <div class="mb-2">
+                        <label>角色</label>
+                        <select class="form-control" id="role">
+                            <option value="1">读者</option>
+                            <option value="0">管理员</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="saveUser()">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentPage = 1;
+        let pageSize = 10;
+        let currentUser = null;
+
+        // 获取当前登录用户
+        function getCurrentUser() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                currentUser = JSON.parse(userStr);
+            }
+        }
+
+        function loadUsers() {
+            const keyword = $('#searchKeyword').val();
+            $.ajax({
+                url: '/api/user/list',
+                data: { pageNum: currentPage, pageSize: pageSize, keyword: keyword },
+                success: function(res) {
+                    if (res.code === 200) {
+                        const data = res.data;
+                        renderUsers(data.records);
+                        renderPagination(data.total);
+                    }
+                }
+            });
+        }
+
+        function renderUsers(users) {
+            const tbody = $('#userTableBody');
+            tbody.empty();
+            users.forEach(user => {
+                const roleText = user.role === 0 ? '管理员' : '读者';
+                const statusText = user.status === 1 ? '<span class="badge bg-success">启用</span>' : '<span class="badge bg-danger">禁用</span>';
+                tbody.append(`
+                    <tr>
+                        <td>${user.id}</td>
+                        <td>${user.username}</td>
+                        <td>${user.realName || ''}</td>
+                        <td>${roleText}</td>
+                        <td>${user.phone || ''}</td>
+                        <td>${user.email || ''}</td>
+                        <td>${statusText}</td>
+                        <td>
+                            <button class="btn btn-sm btn-warning" onclick="editUser(${user.id})">编辑</button>
+                            <button class="btn btn-sm ${user.status === 1 ? 'btn-secondary' : 'btn-success'}" onclick="toggleStatus(${user.id}, ${user.status})">
+                                ${user.status === 1 ? '禁用' : '启用'}
+                            </button>
+                            ${user.role !== 0 ? `<button class="btn btn-sm btn-danger" onclick="deleteUser(${user.id})">删除</button>` : ''}
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderPagination(total) {
+            const totalPages = Math.ceil(total / pageSize);
+            const pagination = $('#pagination');
+            pagination.empty();
+            for (let i = 1; i <= totalPages; i++) {
+                pagination.append(`<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link" href="#" onclick="goToPage(${i})">${i}</a></li>`);
+            }
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            loadUsers();
+        }
+
+        function searchUsers() {
+            currentPage = 1;
+            loadUsers();
+        }
+
+        function clearForm() {
+            $('#userId').val('');
+            $('#username').val('');
+            $('#password').val('');
+            $('#realName').val('');
+            $('#phone').val('');
+            $('#email').val('');
+            $('#role').val('1');
+            $('#modalTitle').text('新增读者');
+        }
+
+        function editUser(id) {
+            $.ajax({
+                url: `/api/user/${id}`,
+                success: function(res) {
+                    if (res.code === 200) {
+                        const user = res.data;
+                        $('#userId').val(user.id);
+                        $('#username').val(user.username);
+                        $('#password').val('');
+                        $('#realName').val(user.realName || '');
+                        $('#phone').val(user.phone || '');
+                        $('#email').val(user.email || '');
+                        $('#role').val(user.role);
+                        $('#modalTitle').text('编辑读者');
+                        $('#userModal').modal('show');
+                    }
+                }
+            });
+        }
+
+        function saveUser() {
+            const id = $('#userId').val();
+            const user = {
+                username: $('#username').val(),
+                realName: $('#realName').val(),
+                phone: $('#phone').val(),
+                email: $('#email').val(),
+                role: parseInt($('#role').val())
+            };
+            const password = $('#password').val();
+            if (password) {
+                user.password = password;
+            }
+            
+            const url = id ? `/api/user/${id}` : '/api/user/register';
+            const method = id ? 'PUT' : 'POST';
+            
+            $.ajax({
+                url: url,
+                type: method,
+                contentType: 'application/json',
+                data: JSON.stringify(user),
+                success: function(res) {
+                    if (res.code === 200) {
+                        $('#userModal').modal('hide');
+                        loadUsers();
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            });
+        }
+
+        function toggleStatus(id, currentStatus) {
+            const newStatus = currentStatus === 1 ? 0 : 1;
+            const action = newStatus === 1 ? '启用' : '禁用';
+            if (confirm(`确定${action}该读者吗？`)) {
+                $.ajax({
+                    url: `/api/user/${id}/status?status=${newStatus}`,
+                    type: 'PUT',
+                    success: function(res) {
+                        if (res.code === 200) {
+                            loadUsers();
+                        } else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('确定删除该读者吗？')) {
+                $.ajax({
+                    url: `/api/user/${id}`,
+                    type: 'DELETE',
+                    success: function(res) {
+                        if (res.code === 200) {
+                            loadUsers();
+                        } else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+        }
+
+        $('#logoutBtn').click(function() {
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        });
+
+        // 检查登录状态
+        getCurrentUser();
+        if (!currentUser) {
+            window.location.href = '/login.html';
+        }
+        // 非管理员不能访问读者管理
+        if (currentUser && currentUser.role !== 0) {
+            alert('只有管理员可以访问读者管理');
+            window.location.href = '/book.html';
+        }
+
+        loadUsers();
+    </script>
+</body>
+</html>

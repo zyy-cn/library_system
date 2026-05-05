@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>借阅管理</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">📚 图书管理系统</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" href="/book.html">图书管理</a>
+                <a class="nav-link" href="/user.html">读者管理</a>
+                <a class="nav-link" href="/borrow.html">借阅管理</a>
+                <a class="nav-link" href="#" id="logoutBtn">退出登录</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- 标签页 -->
+        <ul class="nav nav-tabs mb-3">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#borrowTab">借书</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#returnTab">还书</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#recordTab">借阅记录</a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- 借书标签页 -->
+            <div class="tab-pane fade show active" id="borrowTab">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <i class="fas fa-book-open"></i> 借书
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <label>读者ID / 用户名</label>
+                                <input type="text" class="form-control" id="borrowUserId" placeholder="输入读者ID或用户名">
+                            </div>
+                            <div class="col-md-4">
+                                <label>图书ISBN / 书名</label>
+                                <input type="text" class="form-control" id="borrowBookInfo" placeholder="输入ISBN或书名">
+                                <div id="bookSearchResult" class="mt-2"></div>
+                            </div>
+                            <div class="col-md-2">
+                                <label>借阅天数</label>
+                                <input type="number" class="form-control" id="borrowDays" value="30">
+                            </div>
+                            <div class="col-md-3 d-flex align-items-end">
+                                <button class="btn btn-success w-100" onclick="showBookSearch()">搜索图书</button>
+                            </div>
+                        </div>
+                        <div id="searchResult" class="mt-3"></div>
+                        <div id="borrowResult"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 还书标签页 -->
+            <div class="tab-pane fade" id="returnTab">
+                <div class="card">
+                    <div class="card-header bg-warning">
+                        <i class="fas fa-undo-alt"></i> 还书
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label>读者ID / 用户名</label>
+                                <input type="text" class="form-control" id="returnUserId" placeholder="输入读者ID或用户名">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-primary" onclick="loadUserBorrowList()">查询借阅</button>
+                            </div>
+                        </div>
+                        <div id="userBorrowList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 借阅记录标签页 -->
+            <div class="tab-pane fade" id="recordTab">
+                <div class="card">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-history"></i> 借阅记录
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-3">
+                                <select class="form-control" id="recordStatus">
+                                    <option value="">全部</option>
+                                    <option value="1">借阅中</option>
+                                    <option value="2">已归还</option>
+                                    <option value="3">已逾期</option>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button class="btn btn-primary" onclick="loadRecords()">查询</button>
+                            </div>
+                        </div>
+                        <table class="table table-bordered">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>ID</th>
+                                    <th>读者</th>
+                                    <th>书名</th>
+                                    <th>借书日期</th>
+                                    <th>应还日期</th>
+                                    <th>归还日期</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordTableBody"></tbody>
+                        </table>
+                        <nav>
+                            <ul class="pagination" id="recordPagination"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 续借模态框 -->
+    <div class="modal fade" id="renewModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">续借图书</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>确定要续借这本书吗？</p>
+                    <label>延长天数（默认15天）</label>
+                    <input type="number" class="form-control" id="renewDays" value="15">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" onclick="doRenew()">确认续借</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.bootcdn.net/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+    <script src="https://cdn.bootcdn.net/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentRenewId = null;
+        let recordPage = 1;
+        let recordPageSize = 10;
+        let currentUser = null;
+
+        function getCurrentUser() {
+            const userStr = localStorage.getItem('user');
+            if (userStr) {
+                currentUser = JSON.parse(userStr);
+            }
+        }
+
+        // 搜索图书（用于借书）
+        function showBookSearch() {
+            const info = $('#borrowBookInfo').val();
+            if (!info) {
+                alert('请输入ISBN或书名');
+                return;
+            }
+            $.ajax({
+                url: '/api/book/list',
+                data: { keyword: info, pageNum: 1, pageSize: 10 },
+                success: function(res) {
+                    if (res.code === 200 && res.data.records.length > 0) {
+                        let html = '<div class="list-group">';
+                        res.data.records.forEach(book => {
+                            html += `<a href="#" class="list-group-item list-group-item-action" onclick="selectBook(${book.id}, '${book.title}', ${book.availableStock})">
+                                <strong>${book.title}</strong> - 作者:${book.author || '未知'} - 可借:${book.availableStock}
+                            </a>`;
+                        });
+                        html += '</div>';
+                        $('#searchResult').html(html);
+                    } else {
+                        $('#searchResult').html('<div class="alert alert-warning">未找到相关图书</div>');
+                    }
+                }
+            });
+        }
+
+        let selectedBookId = null;
+        let selectedBookTitle = null;
+
+        function selectBook(id, title, stock) {
+            if (stock <= 0) {
+                alert('该书库存不足，无法借阅');
+                return;
+            }
+            selectedBookId = id;
+            selectedBookTitle = title;
+            $('#borrowBookInfo').val(title);
+            $('#searchResult').html(`<div class="alert alert-success">已选择：${title}，可借数量：${stock}</div>`);
+        }
+
+        function doBorrow() {
+            const userId = $('#borrowUserId').val();
+            if (!userId) {
+                alert('请输入读者ID');
+                return;
+            }
+            if (!selectedBookId) {
+                alert('请选择图书');
+                return;
+            }
+            const days = $('#borrowDays').val() || 30;
+            
+            $.ajax({
+                url: '/api/borrow',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    userId: userId,
+                    bookId: selectedBookId,
+                    borrowDays: parseInt(days)
+                }),
+                success: function(res) {
+                    if (res.code === 200) {
+                        alert('借书成功！应还日期：' + new Date(res.data.dueDate).toLocaleDateString());
+                        $('#borrowUserId').val('');
+                        $('#borrowBookInfo').val('');
+                        $('#searchResult').html('');
+                        selectedBookId = null;
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            });
+        }
+
+        // 加载用户借阅列表（用于还书）
+        function loadUserBorrowList() {
+            const userId = $('#returnUserId').val();
+            if (!userId) {
+                alert('请输入读者ID');
+                return;
+            }
+            $.ajax({
+                url: '/api/borrow/list',
+                data: { userId: userId, status: 1, pageNum: 1, pageSize: 20 },
+                success: function(res) {
+                    if (res.code === 200) {
+                        const records = res.data.records;
+                        if (records.length === 0) {
+                            $('#userBorrowList').html('<div class="alert alert-info">该读者没有借阅中的图书</div>');
+                        } else {
+                            let html = '<table class="table table-bordered"><thead><tr><th>书名</th><th>借书日期</th><th>应还日期</th><th>操作</th></tr></thead><tbody>';
+                            records.forEach(record => {
+                                html += `<tr>
+                                    <td>${record.bookTitle || record.bookId}</td>
+                                    <td>${new Date(record.borrowDate).toLocaleDateString()}</td>
+                                    <td>${new Date(record.dueDate).toLocaleDateString()}</td>
+                                    <td><button class="btn btn-sm btn-warning" onclick="returnBook(${record.id})">还书</button></td>
+                                </tr>`;
+                            });
+                            html += '</tbody></table>';
+                            $('#userBorrowList').html(html);
+                        }
+                    }
+                }
+            });
+        }
+
+        function returnBook(borrowId) {
+            if (confirm('确定归还这本书吗？')) {
+                $.ajax({
+                    url: `/api/borrow/${borrowId}/return`,
+                    type: 'PUT',
+                    success: function(res) {
+                        if (res.code === 200) {
+                            alert('还书成功');
+                            loadUserBorrowList();
+                            loadRecords();
+                        } else {
+                            alert(res.message);
+                        }
+                    }
+                });
+            }
+        }
+
+        // 加载借阅记录
+        function loadRecords() {
+            const status = $('#recordStatus').val();
+            $.ajax({
+                url: '/api/borrow/list',
+                data: { status: status || undefined, pageNum: recordPage, pageSize: recordPageSize },
+                success: function(res) {
+                    if (res.code === 200) {
+                        renderRecords(res.data.records);
+                        renderRecordPagination(res.data.total);
+                    }
+                }
+            });
+        }
+
+        function renderRecords(records) {
+            const tbody = $('#recordTableBody');
+            tbody.empty();
+            records.forEach(record => {
+                let statusText = '';
+                let statusClass = '';
+                if (record.status === 1) {
+                    statusText = '借阅中';
+                    statusClass = 'bg-primary';
+                } else if (record.status === 2) {
+                    statusText = '已归还';
+                    statusClass = 'bg-success';
+                } else if (record.status === 3) {
+                    statusText = '已逾期';
+                    statusClass = 'bg-danger';
+                }
+                
+                let actionHtml = '';
+                if (record.status === 1) {
+                    actionHtml = `<button class="btn btn-sm btn-info" onclick="showRenew(${record.id})">续借</button>`;
+                }
+                
+                tbody.append(`
+                    <tr>
+                        <td>${record.id}</td>
+                        <td>${record.username || record.userId}</td>
+                        <td>${record.bookTitle || record.bookId}</td>
+                        <td>${new Date(record.borrowDate).toLocaleDateString()}</td>
+                        <td>${new Date(record.dueDate).toLocaleDateString()}</td>
+                        <td>${record.returnDate ? new Date(record.returnDate).toLocaleDateString() : '-'}</td>
+                        <td><span class="badge ${statusClass}">${statusText}</span></td>
+                        <td>${actionHtml}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        function renderRecordPagination(total) {
+            const totalPages = Math.ceil(total / recordPageSize);
+            const pagination = $('#recordPagination');
+            pagination.empty();
+            for (let i = 1; i <= totalPages; i++) {
+                pagination.append(`<li class="page-item ${i === recordPage ? 'active' : ''}"><a class="page-link" href="#" onclick="goToRecordPage(${i})">${i}</a></li>`);
+            }
+        }
+
+        function goToRecordPage(page) {
+            recordPage = page;
+            loadRecords();
+        }
+
+        function showRenew(id) {
+            currentRenewId = id;
+            $('#renewModal').modal('show');
+        }
+
+        function doRenew() {
+            const days = $('#renewDays').val() || 15;
+            $.ajax({
+                url: `/api/borrow/${currentRenewId}/renew?days=${days}`,
+                type: 'PUT',
+                success: function(res) {
+                    if (res.code === 200) {
+                        alert('续借成功，新应还日期：' + new Date(res.data.dueDate).toLocaleDateString());
+                        $('#renewModal').modal('hide');
+                        loadRecords();
+                    } else {
+                        alert(res.message);
+                    }
+                }
+            });
+        }
+
+        $('#logoutBtn').click(function() {
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        });
+
+        // 初始化
+        getCurrentUser();
+        if (!currentUser) {
+            window.location.href = '/login.html';
+        }
+        loadRecords();
+    </script>
+</body>
+</html>

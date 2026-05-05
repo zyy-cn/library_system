@@ -1,5 +1,5 @@
 server:
-  port: 8080  # 项目运行端口
+  port: 8080
 
 spring:
   application:
@@ -8,14 +8,22 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/library_db?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     username: root
-    password: huihui0923
+    password: 123456
+  thymeleaf:
+    enabled: true
+    prefix: classpath:/templates/
+    suffix: .html
+    cache: false
+  web:
+    resources:
+      static-locations: classpath:/templates/
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   type-aliases-package: com.library.entity
   configuration:
-    map-underscore-to-camel-case: true  # 数据库下划线自动转驼峰
-    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印 SQL
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
 
 logging:
   level:
